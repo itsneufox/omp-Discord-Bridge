@@ -1,10 +1,15 @@
 # Discord Bridge para open.mp e SA-MP
 
-> English version: [README.md](README.md)
+[English](README.md) | Português (Brasil)
+
+[![open.mp](https://img.shields.io/badge/open.mp-✔-green.svg)](https://www.open.mp/)
+[![SA-MP](https://img.shields.io/badge/SA--MP-✔-green.svg)](https://www.sa-mp.mp/)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Build](https://github.com/itsneufox/omp-Discord-Bridge/actions/workflows/build.yml/badge.svg)](https://github.com/itsneufox/omp-Discord-Bridge/actions/workflows/build.yml)
 
 Conecte o seu servidor de open.mp ou SA-MP ao Discord e controle tudo pelo Pawn:
-comandos `/`, botões, menus, formulários, mensagens bonitas, moderação e muito
-mais.
+comandos `/`, botões, menus, formulários, embeds, moderação e o resto da API de
+bots.
 
 ```pawn
 public OnGameModeInit()
@@ -21,19 +26,25 @@ public Cmd_Ping(DiscordInteraction:interaction, DiscordUser:user)
 
 ## Índice
 
-- [Recursos](#recursos)
+- [Funcionalidades](#funcionalidades)
+- [Requisitos](#requisitos)
 - [Instalação](#instalação)
   - [1. Instale o plugin](#1-instale-o-plugin)
   - [2. Crie o bot no Discord](#2-crie-o-bot-no-discord)
   - [3. Configure o token](#3-configure-o-token)
   - [Escolhendo os intents](#escolhendo-os-intents)
-- [Conceitos em 2 minutos](#conceitos-em-2-minutos)
-- [Guia rápido](#guia-rápido)
-- [Callbacks](#callbacks)
-- [Problemas comuns](#problemas-comuns)
-- [Compilando o plugin](#compilando-o-plugin)
+  - [Scripts existentes do Discord Connector](#scripts-existentes-do-discord-connector)
+- [Uso](#uso)
+  - [Conceitos em 2 minutos](#conceitos-em-2-minutos)
+  - [Guia rápido](#guia-rápido)
+  - [Callbacks](#callbacks)
+  - [Agrupando mensagens limitadas pelo Discord (opcional)](#agrupando-mensagens-limitadas-pelo-discord-opcional)
+  - [Problemas comuns](#problemas-comuns)
+- [Compilação](#compilação)
+- [Aviso sobre IA](#aviso-sobre-ia)
+- [Licença](#licença)
 
-## Recursos
+## Funcionalidades
 
 | Recurso | O que dá para fazer | Exemplo |
 | --- | --- | --- |
@@ -52,6 +63,14 @@ public Cmd_Ping(DiscordInteraction:interaction, DiscordUser:user)
 Toda a rede roda em segundo plano: o plugin nunca trava o servidor.
 
 Exemplos completos: [em português](examples/pt-BR/README.md) · [in English](examples/en/README.md).
+
+## Requisitos
+
+- Um servidor open.mp ou SA-MP. O mesmo binário funciona nos dois; o SA-MP
+  precisa da versão **32 bits**.
+- Uma aplicação no Discord com um bot (veja o [passo 2](#2-crie-o-bot-no-discord)).
+- No Linux, o pacote `dynssl` precisa do OpenSSL instalado na máquina. O
+  `static` não precisa.
 
 ## Instalação
 
@@ -76,29 +95,6 @@ No seu script:
 ```pawn
 #include <discord-bridge>
 ```
-
-#### Scripts existentes do Discord Connector
-
-Instale o include principal `discord-bridge.inc` da release do bridge.
-Copie `discord-dcc-compat.inc` e `discord-connector.inc` do repositório
-[omp-Discord-Bridge-compat](https://github.com/itsneufox/omp-Discord-Bridge-compat)
-para a mesma pasta de includes, substituindo o `discord-connector.inc` antigo.
-Mantenha `#include <discord-connector>`. Também é possível usar
-`#include <discord-dcc-compat>` diretamente. Recompile os scripts e carregue o
-binário correspondente do **Discord Bridge** no lugar do Discord Connector.
-Arquivos `.amx` compilados com o connector original precisam ser recompilados.
-Configure o bot conforme as instruções abaixo.
-
-A compatibilidade cobre APIs DCC com equivalente no bridge: nomes, tags,
-enums, callbacks, embeds, moderação e comandos. Callbacks assíncronos mantêm
-os argumentos originais e os getters `DCC_GetCreated*()`. Comandos mantêm o
-campo de texto opcional `arguments`. `DCC_On*` e `DBR_On*` representam o mesmo
-public; defina cada evento apenas uma vez por script.
-
-Sem equivalente no bridge, estas funções ficam de fora:
-`DCC_GetUserDiscriminator`, `DCC_GetInteractionMentionCount` e
-`DCC_GetInteractionMention`. Scripts que usam essas funções precisam de
-ajustes. A compatibilidade é de código-fonte para o subconjunto suportado.
 
 ### 2. Crie o bot no Discord
 
@@ -227,9 +223,40 @@ Quando o token vem da configuração, `discord_bot_intents` recebe o mesmo valor
 como número: `53608447` para todos os intents, `53575421` para
 `DISCORD_INTENTS_DEFAULT`.
 
-## Conceitos em 2 minutos
+### Scripts existentes do Discord Connector
 
-### Tudo começa com `DBR_`
+Instale o include principal `discord-bridge.inc` da release do bridge.
+Copie `discord-dcc-compat.inc` e `discord-connector.inc` do repositório
+[omp-Discord-Bridge-compat](https://github.com/itsneufox/omp-Discord-Bridge-compat)
+para a mesma pasta de includes, substituindo o `discord-connector.inc` antigo,
+e mantenha:
+
+```pawn
+#include <discord-connector>
+```
+
+Também é possível usar `#include <discord-dcc-compat>` diretamente. Recompile
+os scripts e carregue o binário correspondente do **Discord Bridge** no lugar do
+Discord Connector. Arquivos `.amx` compilados com o connector original precisam
+ser recompilados. Configure o bot conforme as instruções acima.
+
+A compatibilidade cobre APIs DCC com equivalente no bridge: nomes, tags, enums,
+callbacks do gateway, embeds, moderação e comandos. Callbacks assíncronos
+mantêm os argumentos originais e os getters `DCC_GetCreated*()`. Comandos
+mantêm o campo de texto opcional `arguments`. `DCC_On*` e `DBR_On*` representam o mesmo
+public; defina cada evento apenas uma vez por script.
+
+`DCC_GetUserDiscriminator`, `DCC_GetInteractionMentionCount` e
+`DCC_GetInteractionMention` são mapeadas para `DBR_GetUserDiscriminator`,
+`DBR_GetInteractionMentionCount` e `DBR_GetInteractionMention`. O README do
+compat explica as diferenças em relação ao connector original. A
+compatibilidade é de código-fonte para o subconjunto suportado, não de binário.
+
+## Uso
+
+### Conceitos em 2 minutos
+
+#### Tudo começa com `DBR_`
 
 Todas as funções e callbacks do plugin usam o prefixo `DBR_` (**D**iscord
 **BR**idge). Digite `DBR_` no editor para ver a API inteira.
@@ -245,7 +272,7 @@ Todas as funções e callbacks do plugin usam o prefixo `DBR_` (**D**iscord
 Constantes e tags usam `DISCORD_` e `Discord`: `DISCORD_BUTTON_PRIMARY`,
 `DiscordUser:`.
 
-### Handles
+#### Handles
 
 Servidores, canais, usuários, cargos e mensagens são representados por
 *handles* com tag (`DiscordGuild:`, `DiscordChannel:`...). Você obtém um handle
@@ -255,11 +282,11 @@ a partir do ID a qualquer momento, até antes de o bot conectar:
 new DiscordChannel:canal = DBR_FindChannelByID("123456789012345678");
 ```
 
-- **Getters** (`DBR_Get...`) leem o que já está em memória e são instantâneos.
-- **Fetch** (`DBR_Fetch...`) busca no Discord quando o dado ainda não foi
+- Getters (`DBR_Get...`) leem o que já está em memória e são instantâneos.
+- Funções fetch (`DBR_Fetch...`) buscam no Discord quando o dado ainda não foi
   carregado.
 
-### Callbacks assíncronos
+#### Callbacks assíncronos
 
 Pedidos ao Discord levam alguns milissegundos. Funções que terminam em
 `callback[], format[], ...` chamam a sua função quando a resposta chega. O
@@ -281,13 +308,13 @@ public AoEnviar(DiscordMessage:mensagem, playerid)
 Formatos: `i`/`d` inteiro, `f` float, `b` booleano, `s` texto, `a` array
 seguido do tamanho.
 
-### Enviar consome
+#### Enviar consome
 
 Embeds, message builders e modais são **destruídos ao serem enviados**. Monte,
 envie e esqueça. Componentes adicionados a uma linha, builder ou modal passam a
 pertencer a ele.
 
-### Erros
+#### Erros
 
 Se o Discord recusar algo (falta de permissão, ID errado, limite de uso),
 `DBR_OnActionFail` diz o motivo:
@@ -300,7 +327,7 @@ public DBR_OnActionFail(const action[], http_status, error_code, const message[]
 }
 ```
 
-### Modo debug
+#### Modo debug
 
 Mensagens informativas, como a publicação dos comandos, ficam ocultas por
 padrão. Ative durante os testes; avisos e erros aparecem sempre:
@@ -309,7 +336,7 @@ padrão. Ative durante os testes; avisos e erros aparecem sempre:
 DBR_SetDebugMode(true);
 ```
 
-### Acentos e codificação de texto
+#### Acentos e codificação de texto
 
 O Discord usa UTF-8, enquanto scripts de SA-MP e open.mp normalmente guardam
 texto em Windows-1252. O plugin converte nos dois sentidos: acentos que você
@@ -344,9 +371,9 @@ DBR_SetTextEncoding(DISCORD_ENCODING_WINDOWS1251); // russo, por exemplo
 | `DISCORD_ENCODING_WINDOWS874` | Tailandês |
 | `DISCORD_ENCODING_UTF8` | Scripts com strings em UTF-8 |
 
-## Guia rápido
+### Guia rápido
 
-### Enviar mensagens e embeds
+#### Enviar mensagens e embeds
 
 ```pawn
 DBR_SendChannelMessage(canal, "Servidor online!");
@@ -365,7 +392,7 @@ DBR_AddBuilderComponent(mensagem, linhaDeBotoes);
 DBR_SendMessage(canal, mensagem);
 ```
 
-### Slash commands
+#### Slash commands
 
 ```pawn
 new DiscordCommand:cmd = DBR_CreateCommand("dado", "Rola um dado", .callback = "Cmd_Dado");
@@ -390,7 +417,7 @@ public Cmd_Dado(DiscordInteraction:interaction, DiscordUser:user)
 > Cada escopo (global ou um servidor) é **substituído por inteiro**. Comandos
 > criados por outras ferramentas no mesmo bot e escopo serão removidos.
 
-### Respondendo interações
+#### Respondendo interações
 
 Toda interação (comando, botão, menu, modal) precisa de resposta:
 
@@ -408,7 +435,7 @@ Se você não responder, o plugin confirma a interação sozinho no fim do
 callback. O handle vale por 15 minutos, então dá para responder depois de um
 timer ou de uma consulta ao banco de dados.
 
-### Botões e menus
+#### Botões e menus
 
 ```pawn
 new DiscordComponent:linha = DBR_CreateActionRow();
@@ -432,7 +459,7 @@ Para organizar muitos botões, registre um handler por prefixo:
 DBR_RegisterHandler(DISCORD_INTERACTION_COMPONENT, "loja:", "AoClicarLoja", true);
 ```
 
-### Modais
+#### Modais
 
 ```pawn
 new DiscordModal:modal = DBR_CreateModal("denuncia", "Denunciar jogador");
@@ -448,7 +475,7 @@ public DBR_OnModalSubmit(DiscordInteraction:interaction, DiscordUser:user, const
 }
 ```
 
-### Components V2
+#### Components V2
 
 Adicione blocos como `DBR_CreateContainer`, `DBR_CreateSection`,
 `DBR_CreateTextDisplay`, `DBR_CreateMediaGallery` e `DBR_CreateSeparator` a um
@@ -456,7 +483,7 @@ message builder. A mensagem vira Components V2 automaticamente: o texto do
 builder vira o primeiro bloco e embeds não são permitidas. Veja o
 [exemplo 07](examples/pt-BR/07-components-v2.pwn).
 
-### Moderação
+#### Moderação
 
 ```pawn
 DBR_KickGuildMember(servidor, membro, "Motivo");
@@ -470,7 +497,7 @@ DBR_AddGuildMemberRole(servidor, membro, cargo);
 O cargo do bot precisa estar **acima** do cargo de quem ele vai moderar. Os
 motivos aparecem no registro de auditoria.
 
-### Consultas
+#### Consultas
 
 ```pawn
 DBR_FetchGuildMember(servidor, membro, "AoCarregar");
@@ -488,7 +515,7 @@ public AoCarregar(DiscordGuild:servidor, DiscordUser:membro)
 Também existem `DBR_FetchGuild`, `DBR_FetchUser`, `DBR_FetchRole`,
 `DBR_FetchChannel` e `DBR_FetchMessage`.
 
-### Perfil do bot
+#### Perfil do bot
 
 ```pawn
 DBR_SetBotPresenceStatus(DISCORD_BOT_PRESENCE_IDLE);
@@ -497,7 +524,7 @@ DBR_SetBotAvatar("bot/avatar.png");       // procurado também em scriptfiles/
 DBR_SetBotUsername("Meu Servidor");
 ```
 
-## Callbacks
+### Callbacks
 
 | Callback | Quando é chamado |
 | --- | --- |
@@ -524,10 +551,64 @@ ou handler registrado com `DBR_RegisterHandler` → `DBR_OnCommand` /
 `DBR_OnButton` / `DBR_OnSelectMenu` / `DBR_OnModalSubmit` /
 `DBR_OnAutocomplete`.
 
-A lista completa de funções, com os parâmetros, está no include
-`discord-bridge.inc`.
+A lista completa de funções, com os parâmetros, está no `discord-bridge.inc`.
 
-## Problemas comuns
+### Agrupando mensagens limitadas pelo Discord (opcional)
+
+O agrupamento fica **desativado por padrão**. Continue usando:
+
+```pawn
+DBR_SendChannelMessage(canalChat, "[Jogador] Olá!");
+```
+
+Para ativar no `config.json` do open.mp:
+
+```json
+{
+  "discord_batch_rate_limited": true,
+  "discord_batch_interval_ms": 5000
+}
+```
+
+No `server.cfg` do SA-MP:
+
+```text
+discord_batch_rate_limited 1
+discord_batch_interval_ms 5000
+```
+
+Com a opção ativa, mensagens normais entram na fila REST para envio imediato.
+Quando os cabeçalhos de limite do Discord ou uma resposta 429 adiam um envio,
+as mensagens de texto pendentes do mesmo canal são unidas por quebras de linha.
+O primeiro envio adiado inicia uma janela de **5.000 ms (5 segundos)**; novas
+mensagens não reiniciam esse prazo. O envio aguarda tanto essa janela quanto o
+prazo informado pelo Discord, que pode ser maior. Ao terminar a fila acumulada,
+os envios voltam ao comportamento imediato. O chat Discord → jogo continua
+pelo Gateway, sem pausar mensagens recebidas nem a execução do jogo.
+
+Use `discord_batch_rate_limited` como `false` (SA-MP: `0`) para desativar.
+Os aliases `discord.batch_rate_limited` e `discord.batch_interval_ms` também
+são aceitos. As variáveis de ambiente `DISCORD_BATCH_RATE_LIMITED` e
+`DISCORD_BATCH_INTERVAL_MS` têm prioridade sobre as respectivas configurações.
+Para ativar pela variável de ambiente, use `true` ou `1`; outros valores
+desativam. O intervalo deve ser um inteiro positivo em milissegundos; valores
+inválidos usam 5000. Definir apenas o intervalo **não** ativa o agrupamento.
+Reinicie o servidor após alterar a configuração.
+
+Cada mensagem combinada tem até 2.000 bytes UTF-8, sem dividir mensagens originais
+e mantendo a ordem do canal. Envios com callback ficam separados para que cada
+callback receba seu próprio resultado. Embeds, interações e outras operações
+REST não são agrupados; operações REST entre mensagens podem separar os lotes.
+Canais sem bloqueio continuam enviando.
+
+A fila REST aceita até 8.192 requisições originais pendentes por bot, incluindo
+as agrupadas. Retornar `1` significa que o envio entrou na fila, não que foi
+entregue; `0` indica entrada inválida, bot parado ou fila cheia. Falhas HTTP são
+registradas no log. Desconectar descarta mensagens pendentes. Não é necessário
+um native separado; `DCC_SendChannelMessage` tem o mesmo comportamento no include
+de compatibilidade.
+
+### Problemas comuns
 
 **O bot não conecta.** Confira o token e se os intents privilegiados estão
 ativos no Developer Portal. Com o padrão (todos os intents), os três
@@ -557,7 +638,7 @@ vcpkg (`cmake --preset windows-x86`) em vez de `cmake -S . -B build` e confira
 se `VCPKG_ROOT` está definida. No Linux, instale `libssl-dev` e
 `libboost-system-dev`.
 
-## Compilando o plugin
+## Compilação
 
 Clone o repositório com os submódulos, que trazem os SDKs do open.mp e do AMX:
 
@@ -618,61 +699,6 @@ e instale as bibliotecas `:i386` (veja `.github/workflows/build.yml`).
 
 Use `-DDISCORD_BRIDGE_VERSION=X.Y.Z` em qualquer plataforma para definir a versão.
 
-## Agrupar mensagens limitadas pelo Discord (opcional)
-
-O agrupamento fica **desativado por padrão**. Continue usando:
-
-```pawn
-DBR_SendChannelMessage(canalChat, "[Jogador] Olá!");
-```
-
-Para ativar no `config.json` do open.mp:
-
-```json
-{
-  "discord_batch_rate_limited": true,
-  "discord_batch_interval_ms": 5000
-}
-```
-
-No `server.cfg` do SA-MP:
-
-```text
-discord_batch_rate_limited 1
-discord_batch_interval_ms 5000
-```
-
-Com a opção ativa, mensagens normais entram na fila REST para envio imediato.
-Quando os cabeçalhos de limite do Discord ou uma resposta 429 adiam um envio,
-as mensagens de texto pendentes do mesmo canal são unidas por quebras de linha.
-O primeiro envio adiado inicia uma janela de **5.000 ms (5 segundos)**; novas
-mensagens não reiniciam esse prazo. O envio aguarda tanto essa janela quanto o
-prazo informado pelo Discord, que pode ser maior. Ao terminar a fila acumulada,
-os envios voltam ao comportamento imediato. O chat Discord → jogo continua
-pelo Gateway, sem pausar mensagens recebidas nem a execução do jogo.
-
-Use `discord_batch_rate_limited` como `false` (SA-MP: `0`) para desativar.
-Os aliases `discord.batch_rate_limited` e `discord.batch_interval_ms` também
-são aceitos. As variáveis de ambiente `DISCORD_BATCH_RATE_LIMITED` e
-`DISCORD_BATCH_INTERVAL_MS` têm prioridade sobre as respectivas configurações.
-Para ativar pela variável de ambiente, use `true` ou `1`; outros valores
-desativam. O intervalo deve ser um inteiro positivo em milissegundos; valores
-inválidos usam 5000. Definir apenas o intervalo **não** ativa o agrupamento.
-Reinicie o servidor após alterar a configuração.
-
-Cada mensagem combinada tem até 2.000 bytes UTF-8, sem dividir mensagens originais
-e mantendo a ordem do canal. Envios com callback ficam separados para que cada
-callback receba seu próprio resultado. Embeds, interações e outras operações
-REST não são agrupados; operações REST entre mensagens podem separar os lotes.
-Canais sem bloqueio continuam enviando.
-
-A fila REST aceita até 8.192 requisições originais pendentes por bot, incluindo
-as agrupadas. Retornar `1` significa que o envio entrou na fila, não que foi
-entregue; `0` indica entrada inválida, bot parado ou fila cheia. Falhas HTTP são
-registradas no log. Desconectar descarta mensagens pendentes. Não é necessário
-um native separado; `DCC_SendChannelMessage` tem o mesmo comportamento no include
-de compatibilidade.
-
 ## Aviso sobre IA
 
 Ferramentas de IA ajudaram em partes do código e da documentação. Revise o
@@ -680,5 +706,5 @@ código e teste o plugin no seu servidor antes de usar em produção.
 
 ## Licença
 
-Distribuído sob a [licença MIT](LICENSE). O código de terceiros incluído mantém
-suas próprias licenças.
+Este projeto está licenciado sob a Licença MIT. Veja [LICENSE](LICENSE).
+O código de terceiros incluído mantém suas próprias licenças.
