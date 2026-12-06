@@ -318,21 +318,43 @@ void logWarning(const std::string& message)
 	DiscordLogWarning(bridge ? bridge->getCore() : nullptr, message);
 }
 
-// Pawn scripts hold Windows-1252 text unless DBR_SetTextEncoding selects UTF-8;
-// Discord always uses UTF-8.
+// Pawn scripts hold Windows-1252 text unless DBR_SetTextEncoding selects
+// another encoding; Discord always uses UTF-8.  Code page encodings use the
+// code page number as their value (DISCORD_ENCODING_WINDOWS1251 = 1251).
 constexpr cell TEXT_ENCODING_ANSI = 0;
 constexpr cell TEXT_ENCODING_UTF8 = 1;
 cell g_textEncoding = TEXT_ENCODING_ANSI;
+DiscordUtils::CodePage g_codePage = DiscordUtils::CodePage::Windows1252;
+
+bool codePageForEncoding(cell encoding, DiscordUtils::CodePage& codePage)
+{
+	using DiscordUtils::CodePage;
+	switch (encoding)
+	{
+	case TEXT_ENCODING_ANSI:
+	case 1252: codePage = CodePage::Windows1252; return true;
+	case 874: codePage = CodePage::Windows874; return true;
+	case 1250: codePage = CodePage::Windows1250; return true;
+	case 1251: codePage = CodePage::Windows1251; return true;
+	case 1253: codePage = CodePage::Windows1253; return true;
+	case 1254: codePage = CodePage::Windows1254; return true;
+	case 1255: codePage = CodePage::Windows1255; return true;
+	case 1256: codePage = CodePage::Windows1256; return true;
+	case 1257: codePage = CodePage::Windows1257; return true;
+	case 1258: codePage = CodePage::Windows1258; return true;
+	default: return false;
+	}
+}
 
 std::string fromPawnText(const std::string& text)
 {
-	// Valid UTF-8 passes through, so UTF-8 scripts also work in ANSI mode.
-	return DiscordUtils::isValidUtf8(text) ? text : DiscordUtils::windows1252ToUtf8(text);
+	// Valid UTF-8 passes through, so UTF-8 scripts also work in the code page modes.
+	return DiscordUtils::isValidUtf8(text) ? text : DiscordUtils::codePageToUtf8(text, g_codePage);
 }
 
 std::string toPawnText(const std::string& text)
 {
-	return g_textEncoding == TEXT_ENCODING_UTF8 ? text : DiscordUtils::utf8ToWindows1252(text);
+	return g_textEncoding == TEXT_ENCODING_UTF8 ? text : DiscordUtils::utf8ToCodePage(text, g_codePage);
 }
 
 std::string getAmxString(AMX* amx, cell amxParam)
@@ -921,8 +943,12 @@ cell AMX_NATIVE_CALL Native_DisconnectBot(AMX*, cell*)
 
 cell AMX_NATIVE_CALL Native_SetTextEncoding(AMX*, cell* params)
 {
-	if (nativeParamCount(params) < 1 || (params[1] != TEXT_ENCODING_ANSI && params[1] != TEXT_ENCODING_UTF8)) return 0;
+	if (nativeParamCount(params) < 1) return 0;
+	DiscordUtils::CodePage codePage = DiscordUtils::CodePage::Windows1252;
+	if (params[1] != TEXT_ENCODING_UTF8 && !codePageForEncoding(params[1], codePage)) return 0;
+	// In UTF-8 mode, invalid UTF-8 from the script is still read as Windows-1252.
 	g_textEncoding = params[1];
+	g_codePage = codePage;
 	return 1;
 }
 

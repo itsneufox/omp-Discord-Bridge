@@ -327,6 +327,27 @@ game. Characters that Windows-1252 cannot represent, such as emojis, arrive as
 DBR_SetTextEncoding(DISCORD_ENCODING_UTF8);
 ```
 
+Gamemodes in other languages usually store text in their language's Windows
+code page instead. Select it so text converts correctly in both directions:
+
+```pawn
+DBR_SetTextEncoding(DISCORD_ENCODING_WINDOWS1251); // Russian, for example
+```
+
+| Encoding | Languages |
+| --- | --- |
+| `DISCORD_ENCODING_ANSI` / `DISCORD_ENCODING_WINDOWS1252` | Western European (default) |
+| `DISCORD_ENCODING_WINDOWS1250` | Central European: Polish, Czech, Slovak, Hungarian, Romanian, Croatian |
+| `DISCORD_ENCODING_WINDOWS1251` | Cyrillic: Russian, Ukrainian, Belarusian, Bulgarian, Serbian |
+| `DISCORD_ENCODING_WINDOWS1253` | Greek |
+| `DISCORD_ENCODING_WINDOWS1254` | Turkish |
+| `DISCORD_ENCODING_WINDOWS1255` | Hebrew |
+| `DISCORD_ENCODING_WINDOWS1256` | Arabic |
+| `DISCORD_ENCODING_WINDOWS1257` | Baltic: Lithuanian, Latvian, Estonian |
+| `DISCORD_ENCODING_WINDOWS1258` | Vietnamese |
+| `DISCORD_ENCODING_WINDOWS874` | Thai |
+| `DISCORD_ENCODING_UTF8` | Scripts whose strings are UTF-8 |
+
 ## Quick guide
 
 ### Sending messages and embeds

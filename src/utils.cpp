@@ -4,6 +4,7 @@
  */
 
 #include "utils.hpp"
+#include "code-pages.hpp"
 #include "discord-json.hpp"
 #include <chrono>
 #include <cctype>
@@ -220,11 +221,23 @@ uint64_t parseDiscordTimestamp(const std::string& timestamp)
 
 	namespace
 	{
-		// Unicode code points of Windows-1252 bytes 0x80-0x9F (0 = unassigned).
-		constexpr uint32_t kWindows1252High[32] = {
-			0x20AC, 0, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0, 0x017D, 0,
-			0, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0, 0x017E, 0x0178
-		};
+		const CodePages::HighTable& tableFor(CodePage codePage)
+		{
+			switch (codePage)
+			{
+			case CodePage::Windows874: return CodePages::kWindows874;
+			case CodePage::Windows1250: return CodePages::kWindows1250;
+			case CodePage::Windows1251: return CodePages::kWindows1251;
+			case CodePage::Windows1253: return CodePages::kWindows1253;
+			case CodePage::Windows1254: return CodePages::kWindows1254;
+			case CodePage::Windows1255: return CodePages::kWindows1255;
+			case CodePage::Windows1256: return CodePages::kWindows1256;
+			case CodePage::Windows1257: return CodePages::kWindows1257;
+			case CodePage::Windows1258: return CodePages::kWindows1258;
+			case CodePage::Windows1252: break;
+			}
+			return CodePages::kWindows1252;
+		}
 
 		void appendUtf8(std::string& out, uint32_t codePoint)
 		{
@@ -288,51 +301,56 @@ uint64_t parseDiscordTimestamp(const std::string& timestamp)
 		return true;
 	}
 
-	std::string windows1252ToUtf8(const std::string& text)
+	namespace
 	{
-		std::string out;
-		out.reserve(text.size() + text.size() / 4);
-		for (const char character : text)
+		std::string singleByteToUtf8(const std::string& text, const CodePages::HighTable& table)
 		{
-			const unsigned char byte = static_cast<unsigned char>(character);
-			if (byte < 0x80) out.push_back(character);
-			else if (byte < 0xA0) appendUtf8(out, kWindows1252High[byte - 0x80] ? kWindows1252High[byte - 0x80] : 0xFFFD);
-			else appendUtf8(out, byte);
+			std::string out;
+			out.reserve(text.size() + text.size() / 2);
+			for (const char character : text)
+			{
+				const unsigned char byte = static_cast<unsigned char>(character);
+				if (byte < 0x80) out.push_back(character);
+				else appendUtf8(out, table[byte - 0x80] ? table[byte - 0x80] : 0xFFFD);
+			}
+			return out;
 		}
-		return out;
+
+		std::string utf8ToSingleByte(const std::string& text, const CodePages::HighTable& table)
+		{
+			std::string out;
+			out.reserve(text.size());
+			uint32_t codePoint = 0;
+			for (std::size_t index = 0; index < text.size();)
+			{
+				const std::size_t length = decodeUtf8(text, index, codePoint);
+				if (length == 0)
+				{
+					out.push_back('?');
+					++index;
+					continue;
+				}
+				index += length;
+				if (codePoint < 0x80)
+				{
+					out.push_back(static_cast<char>(codePoint));
+					continue;
+				}
+				char mapped = '?';
+				for (std::size_t slot = 0; slot < table.size(); ++slot)
+				{
+					if (table[slot] == codePoint)
+					{
+						mapped = static_cast<char>(0x80 + slot);
+						break;
+					}
+				}
+				out.push_back(mapped);
+			}
+			return out;
+		}
 	}
 
-	std::string utf8ToWindows1252(const std::string& text)
-	{
-		std::string out;
-		out.reserve(text.size());
-		uint32_t codePoint = 0;
-		for (std::size_t index = 0; index < text.size();)
-		{
-			const std::size_t length = decodeUtf8(text, index, codePoint);
-			if (length == 0)
-			{
-				out.push_back('?');
-				++index;
-				continue;
-			}
-			index += length;
-			if (codePoint < 0x80 || (codePoint >= 0xA0 && codePoint <= 0xFF))
-			{
-				out.push_back(static_cast<char>(codePoint));
-				continue;
-			}
-			char mapped = '?';
-			for (std::size_t slot = 0; slot < 32; ++slot)
-			{
-				if (kWindows1252High[slot] == codePoint)
-				{
-					mapped = static_cast<char>(0x80 + slot);
-					break;
-				}
-			}
-			out.push_back(mapped);
-		}
-		return out;
-	}
+	std::string codePageToUtf8(const std::string& text, CodePage codePage) { return singleByteToUtf8(text, tableFor(codePage)); }
+	std::string utf8ToCodePage(const std::string& text, CodePage codePage) { return utf8ToSingleByte(text, tableFor(codePage)); }
 }

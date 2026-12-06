@@ -15,11 +15,26 @@ namespace DiscordUtils
 	std::string urlEncode(const std::string& str);
 	std::string base64Encode(const std::string& data);
 
-	// Discord requires UTF-8; SA-MP and open.mp scripts usually hold Windows-1252.
+	// Single-byte Windows code pages that SA-MP and open.mp scripts store text
+	// in, depending on the server's language.  Discord requires UTF-8.
+	enum class CodePage
+	{
+		Windows874,  // Thai
+		Windows1250, // Central European
+		Windows1251, // Cyrillic
+		Windows1252, // Western European
+		Windows1253, // Greek
+		Windows1254, // Turkish
+		Windows1255, // Hebrew
+		Windows1256, // Arabic
+		Windows1257, // Baltic
+		Windows1258  // Vietnamese
+	};
+
 	bool isValidUtf8(const std::string& text);
-	std::string windows1252ToUtf8(const std::string& text);
-	// Characters without a Windows-1252 byte (emojis, other scripts) become '?'.
-	std::string utf8ToWindows1252(const std::string& text);
+	std::string codePageToUtf8(const std::string& text, CodePage codePage);
+	// Characters without a byte in the code page (emojis, other scripts) become '?'.
+	std::string utf8ToCodePage(const std::string& text, CodePage codePage);
 
 	std::string extractJsonString(const std::string& json, const std::string& key);
 	int64_t extractJsonInt(const std::string& json, const std::string& key);

@@ -307,15 +307,26 @@ native DBR_DisconnectBot();
 native DBR_SetDebugMode(bool:enabled);
 native bool:DBR_IsDebugMode();
 
-// How the script's strings are encoded.  ANSI (Windows-1252, the default)
-// suits SA-MP and open.mp gamemodes with accents: text sent to Discord is
-// converted to UTF-8, and text received from Discord is converted back, with
-// characters Windows-1252 lacks (such as emojis) becoming '?'.  Choose UTF-8
-// when the script's strings are UTF-8.
+// How the script's strings are encoded.  Text sent to Discord is converted to
+// UTF-8, and text received from Discord is converted back, with characters the
+// encoding lacks (such as emojis) becoming '?'.  ANSI (Windows-1252, the
+// default) suits Western European gamemodes; pick the Windows code page your
+// gamemode's language uses, or UTF-8 when the script's strings are UTF-8.
+// Code page values are the code page number.  Returns 0 for unknown values.
 enum DiscordTextEncoding
 {
 	DISCORD_ENCODING_ANSI = 0,
-	DISCORD_ENCODING_UTF8 = 1
+	DISCORD_ENCODING_UTF8 = 1,
+	DISCORD_ENCODING_WINDOWS874 = 874,   // Thai
+	DISCORD_ENCODING_WINDOWS1250 = 1250, // Central European (Polish, Czech, Hungarian, Romanian, ...)
+	DISCORD_ENCODING_WINDOWS1251 = 1251, // Cyrillic (Russian, Ukrainian, Bulgarian, Serbian, ...)
+	DISCORD_ENCODING_WINDOWS1252 = 1252, // Western European (same as ANSI)
+	DISCORD_ENCODING_WINDOWS1253 = 1253, // Greek
+	DISCORD_ENCODING_WINDOWS1254 = 1254, // Turkish
+	DISCORD_ENCODING_WINDOWS1255 = 1255, // Hebrew
+	DISCORD_ENCODING_WINDOWS1256 = 1256, // Arabic
+	DISCORD_ENCODING_WINDOWS1257 = 1257, // Baltic (Lithuanian, Latvian, Estonian)
+	DISCORD_ENCODING_WINDOWS1258 = 1258  // Vietnamese
 };
 
 native DBR_SetTextEncoding(DiscordTextEncoding:encoding);

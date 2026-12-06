@@ -322,6 +322,28 @@ entrada:
 DBR_SetTextEncoding(DISCORD_ENCODING_UTF8);
 ```
 
+Gamemodes em outros idiomas normalmente guardam texto na página de código
+Windows do seu idioma. Selecione-a para que o texto seja convertido
+corretamente nos dois sentidos:
+
+```pawn
+DBR_SetTextEncoding(DISCORD_ENCODING_WINDOWS1251); // russo, por exemplo
+```
+
+| Codificação | Idiomas |
+| --- | --- |
+| `DISCORD_ENCODING_ANSI` / `DISCORD_ENCODING_WINDOWS1252` | Europa Ocidental (padrão) |
+| `DISCORD_ENCODING_WINDOWS1250` | Europa Central: polonês, tcheco, eslovaco, húngaro, romeno, croata |
+| `DISCORD_ENCODING_WINDOWS1251` | Cirílico: russo, ucraniano, bielorrusso, búlgaro, sérvio |
+| `DISCORD_ENCODING_WINDOWS1253` | Grego |
+| `DISCORD_ENCODING_WINDOWS1254` | Turco |
+| `DISCORD_ENCODING_WINDOWS1255` | Hebraico |
+| `DISCORD_ENCODING_WINDOWS1256` | Árabe |
+| `DISCORD_ENCODING_WINDOWS1257` | Báltico: lituano, letão, estoniano |
+| `DISCORD_ENCODING_WINDOWS1258` | Vietnamita |
+| `DISCORD_ENCODING_WINDOWS874` | Tailandês |
+| `DISCORD_ENCODING_UTF8` | Scripts com strings em UTF-8 |
+
 ## Guia rápido
 
 ### Enviar mensagens e embeds
